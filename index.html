@@ -119,7 +119,6 @@ function bot(text) {
   div.innerHTML = text;
   messages.appendChild(div);
   messages.scrollTop = messages.scrollHeight;
- 
 }
 
 function botTyping(callback) {
@@ -139,7 +138,7 @@ function user(text) {
   div.className = "msg user";
   div.textContent = text;
   messages.appendChild(div);
-
+  messages.scrollTop = messages.scrollHeight;
 }
 
 /* ---------- ANALYTICS ---------- */
@@ -190,8 +189,8 @@ function home() {
 }
 
 function restartChat() {
-  clearHistory();
   messages.innerHTML = "";
+  options.innerHTML = "";
   home();
 }
 
@@ -354,13 +353,8 @@ function hiddenInput(name, value) {
 
 /* ---------- START ---------- */
 
-loadHistory();
-if (!localStorage.getItem("chatHistory")) {
-  home();
-}
-
+home();
 </script>
 
 </body>
 </html>
-
