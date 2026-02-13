@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta charset="UTF-8">
+<title>RocketGenie Chatbot</title>
+
+<style>
+body { font-family: Arial, sans-serif; }
+
+#chat-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #6c63ff;
+  color: white;
+  border-radius: 50%;
+  width: 60px;
+  height: 60px;
+  font-size: 24px;
+  border: none;
+  cursor: pointer;
+}
+
+#chatbox {
+  display: none;
+  position: fixed;
+  bottom: 90px;
+  right: 20px;
+  width: 340px;
+  height: 500px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+  flex-direction: column;
+}
+
+#header {
+  background: #6c63ff;
+  color: white;
+  padding: 12px;
+  border-radius: 12px 12px 0 0;
+}
+
+#messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.msg {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  max-width: 80%;
+}
+
+.bot { background: #f1f1ff; align-self: flex-start; }
+.user { background: #6c63ff; color: white; align-self: flex-end; }
+
+#options {
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#options button {
+  background: #eee;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+input {
+  width: 95%;
+  padding: 6px;
+  margin: 5px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+</style>
+
+</head>
+
+<body>
+
+<button id="chat-toggle">💬</button>
+
+<div id="chatbox">
+  <div id="header">RocketGenie Assistant 🚀</div>
+  <div id="messages"></div>
+  <div id="options"></div>
+</div>
+
+<iframe name="hiddenFrame" style="display:none;"></iframe>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyurUi26zhYR0RJB19WoJJo6fdWHiVJHNZpQSVmABAfPjPMFFek_mJh_DpM5ZbbTT2gMg/exec";
+
+const chatbox = document.getElementById("chatbox");
+const toggle = document.getElementById("chat-toggle");
+const messages = document.getElementById("messages");
+const options = document.getElementById("options");
+
+toggle.onclick = () => {
+  chatbox.style.display =
+    chatbox.style.display === "flex" ? "none" : "flex";
+};
+
+/* ---------- CHAT HISTORY ---------- */
+
+function saveMessage(type, text) {
+  let history = JSON.parse(localStorage.getItem("chatHistory")) || [];
+  history.push({ type, text });
+  localStorage.setItem("chatHistory", JSON.stringify(history));
+}
+
+function loadHistory() {
+  const history = JSON.parse(localStorage.getItem("chatHistory")) || [];
+  history.forEach(msg => {
+    const div = document.createElement("div");
+    div.className = "msg " + msg.type;
+    div.innerHTML = msg.text;
+    messages.appendChild(div);
+  });
+}
+
+function clearHistory() {
+  localStorage.removeItem("chatHistory");
+}
+
+/* ---------- MESSAGING ---------- */
+
+function bot(text) {
+  const div = document.createElement("div");
+  div.className = "msg bot";
+  div.innerHTML = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  saveMessage("bot", text);
+}
+
+function botTyping(callback) {
+  const typing = document.createElement("div");
+  typing.className = "msg bot";
+  typing.textContent = "Typing...";
+  messages.appendChild(typing);
+
+  setTimeout(() => {
+    typing.remove();
+    callback();
+  }, 600);
+}
+
+function user(text) {
+  const div = document.createElement("div");
+  div.className = "msg user";
+  div.textContent = text;
+  messages.appendChild(div);
+  saveMessage("user", text);
+}
+
+/* ---------- ANALYTICS ---------- */
+
+function trackEvent(event) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = SCRIPT_URL;
+  form.target = "hiddenFrame";
+  form.appendChild(hiddenInput("event", event));
+  document.body.appendChild(form);
+  form.submit();
+  form.remove();
+}
+
+/* ---------- BUTTON HANDLER ---------- */
+
+function show(opts) {
+  options.innerHTML = "";
+  opts.forEach(o => {
+    const b = document.createElement("button");
+    b.textContent = o.label;
+    b.onclick = () => {
+      user(o.label);
+      trackEvent(o.label);
+      o.action();
+    };
+    options.appendChild(b);
+  });
+}
+
+/* ---------- HOME ---------- */
+
+function home() {
+  botTyping(() =>
+    bot("Hi 👋 Welcome to RocketGenie Tech! What would you like to explore?")
+  );
+
+  show([
+    {label:"Marketing Courses", action:marketing},
+    {label:"Coding / Technical", action:coding},
+    {label:"Internships", action:internships},
+    {label:"Live Training", action:live},
+    {label:"Course Quiz 🎓", action:quizStart},
+    {label:"Other Enquiry", action:leadForm},
+    {label:"🔄 Restart Chat", action:restartChat}
+  ]);
+}
+
+function restartChat() {
+  clearHistory();
+  messages.innerHTML = "";
+  home();
+}
+
+/* ---------- MARKETING ---------- */
+
+function marketing() {
+  botTyping(() => bot("Choose a marketing course:"));
+  show([
+    {label:"Digital Marketing", action:()=>openLink("https://rocketgenie.tech/tests/887/digital-marketing-classes")},
+    {label:"SEO", action:()=>openLink("https://rocketgenie.tech/tests/370/search-engine-optimization")},
+    {label:"Social Media", action:()=>openLink("https://rocketgenie.tech/tests/87/social-media-marketing?test_id=1")},
+    {label:"Content Marketing", action:()=>openLink("https://rocketgenie.tech/tests/85/content-marketing")},
+    {label:"⬅ Back", action:home}
+  ]);
+}
+
+/* ---------- CODING ---------- */
+
+function coding() {
+  botTyping(() => bot("Select a programming language:"));
+  show([
+    {label:"JavaScript", action:()=>openLink("https://rocketgenie.tech/tests/91/java-script?test_id=1")},
+    {label:"Python", action:()=>openLink("https://rocketgenie.tech/tests/2353/python?test_id=1")},
+    {label:"More Languages ➜", action:codingMore},
+    {label:"⬅ Back", action:home}
+  ]);
+}
+
+function codingMore() {
+  botTyping(() => bot("More programming options:"));
+  show([
+    {label:"PHP", action:()=>openLink("https://rocketgenie.tech/tests/126/php?test_id=1")},
+    {label:"Ruby", action:()=>openLink("https://rocketgenie.tech/tests/1887/ruby?test_id=1")},
+    {label:"Need Help Choosing?", action:leadForm},
+    {label:"⬅ Back", action:coding}
+  ]);
+}
+
+/* ---------- INTERNSHIPS ---------- */
+
+function internships() {
+  botTyping(() => bot("Available internships:"));
+  show([
+    {label:"Digital Marketing Internship", action:()=>openLink("https://rocketgenie.tech/tests/32/digital-marketing-internship?test_id=1")},
+    {label:"Web Dev Internship", action:()=>openLink("https://rocketgenie.tech/tests/585/web-development-internship?test_id=1")},
+    {label:"⬅ Back", action:home}
+  ]);
+}
+
+/* ---------- LIVE ---------- */
+
+function live() {
+  botTyping(() => bot("Live training programs:"));
+  show([
+    {label:"Web Dev Live Training", action:()=>openLink("https://rocketgenie.tech/tests/2481/web-developer-live-training?test_id=1")},
+    {label:"⬅ Back", action:home}
+  ]);
+}
+
+/* ---------- COURSE QUIZ ---------- */
+
+function quizStart() {
+  botTyping(() => bot("🎓 Let's find the best course for you! What interests you?"));
+  show([
+    {label:"Marketing", action:quizMarketing},
+    {label:"Coding", action:quizCoding},
+    {label:"⬅ Back", action:home}
+  ]);
+}
+
+function quizMarketing() {
+  botTyping(() => bot("Are you beginner or advanced?"));
+  show([
+    {label:"Beginner", action:()=>openLink("https://rocketgenie.tech/tests/887/digital-marketing-classes")},
+    {label:"Advanced", action:()=>openLink("https://rocketgenie.tech/tests/370/search-engine-optimization")},
+    {label:"⬅ Back", action:quizStart}
+  ]);
+}
+
+function quizCoding() {
+  botTyping(() => bot("Which area interests you most?"));
+  show([
+    {label:"Web Development", action:()=>openLink("https://rocketgenie.tech/tests/91/java-script?test_id=1")},
+    {label:"AI / Python", action:()=>openLink("https://rocketgenie.tech/tests/2353/python?test_id=1")},
+    {label:"⬅ Back", action:quizStart}
+  ]);
+}
+
+/* ---------- LINK ---------- */
+
+function openLink(url) {
+  botTyping(() => bot("Opening your course page..."));
+  window.open(url, "_blank");
+
+  show([
+    {label:"Need more help?", action:leadForm},
+    {label:"Back to menu", action:home}
+  ]);
+}
+
+/* ---------- LEAD FORM ---------- */
+
+function leadForm() {
+  options.innerHTML = "";
+  botTyping(() => bot("Please enter your details:"));
+
+  const name = inputField("Name");
+  const phone = inputField("Phone");
+  const email = inputField("Email");
+
+  const btn = document.createElement("button");
+  btn.textContent = "Submit";
+
+  btn.onclick = () => {
+    if (!name.value.trim()) return bot("⚠️ Enter your name.");
+    if (!/^\d{10}$/.test(phone.value)) return bot("⚠️ Phone must be 10 digits.");
+    if (!/^\S+@\S+\.\S+$/.test(email.value)) return bot("⚠️ Enter valid email.");
+
+    sendLead(name.value, phone.value, email.value);
+
+    bot("Thank you! ✅ Our team will contact you soon.");
+    home();
+  };
+
+  options.append(name, phone, email, btn);
+}
+
+/* ---------- SEND LEAD ---------- */
+
+function sendLead(name, phone, email) {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = SCRIPT_URL;
+  form.target = "hiddenFrame";
+
+  form.appendChild(hiddenInput("name", name));
+  form.appendChild(hiddenInput("phone", phone));
+  form.appendChild(hiddenInput("email", email));
+
+  document.body.appendChild(form);
+  form.submit();
+  form.remove();
+}
+
+/* ---------- HELPERS ---------- */
+
+function inputField(ph) {
+  const i = document.createElement("input");
+  i.placeholder = ph;
+  return i;
+}
+
+function hiddenInput(name, value) {
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = name;
+  input.value = value;
+  return input;
+}
+
+/* ---------- START ---------- */
+
+loadHistory();
+if (!localStorage.getItem("chatHistory")) {
+  home();
+}
+
+</script>
+
+</body>
+</html>
